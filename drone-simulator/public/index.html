@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ultimate Drone Simulator – Realistischer 3D-Drohnen- & Militärsimulator">
+  <meta name="theme-color" content="#1a1f29">
+  <title>Ultimate Drone Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+  <script type="module" src="/js/core/Game.js"></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/hud.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <div id="hud" class="hud">
+    <div class="hud-top">
+      <div class="hud-block"><div class="hud-label">Drohne</div><div class="hud-value" id="drone-name">--</div></div>
+      <div class="hud-block"><div class="hud-label">Modus</div><div class="hud-value" id="drone-mode">STANDBY</div></div>
+      <div class="hud-block"><div class="hud-label">Zeit</div><div class="hud-value" id="clock">00:00</div></div>
+      <div class="hud-block"><div class="hud-label">Wetter</div><div class="hud-value" id="weather">klar</div></div>
+    </div>
+
+    <div class="hud-center">
+      <div class="attitude-indicator">
+        <div class="ai-horizon"></div>
+        <div class="ai-wings"></div>
+        <div class="ai-nose"></div>
+        <div class="ai-tick ai-tick-top"></div>
+        <div class="ai-tick ai-tick-bottom"></div>
+        <div class="ai-center-dot"></div>
+      </div>
+
+      <div class="flight-data">
+        <div class="fd-item"><span class="fd-label">HÖHE</span><span class="fd-value" id="hud-altitude">0</span><span class="fd-unit">m</span></div>
+        <div class="fd-item"><span class="fd-label">GESCHWINDIGKEIT</span><span class="fd-value" id="hud-speed">0</span><span class="fd-unit">km/h</span></div>
+        <div class="fd-item"><span class="fd-label">AKKU</span><span class="fd-value" id="hud-battery">100</span><span class="fd-unit">%</span></div>
+        <div class="fd-item"><span class="fd-label">SIGNAL</span><span class="fd-value" id="hud-signal">100</span><span class="fd-unit">%</span></div>
+        <div class="fd-item"><span class="fd-label">GPS</span><span class="fd-value" id="hud-gps">0.00, 0.00</span></div>
+        <div class="fd-item"><span class="fd-label">ZOOM</span><span class="fd-value" id="hud-zoom">1x</span></div>
+      </div>
+
+      <div class="crosshair"></div>
+    </div>
+
+    <div class="hud-bottom">WASD = Bewegen  |  Q/E = Gier  |  Leertaste = Start / Motoren  |  Shift = Abstieg  |  C = Kamera  |  M = Menü</div>
+
+    <div class="minimap" id="minimap">
+      <div class="minimap-label">MINI-MAP</div>
+      <canvas id="minimap-canvas" width="200" height="200"></canvas>
+      <div class="minimap-border"></div>
+    </div>
+
+    <div id="system-messages" class="system-messages"></div>
+  </div>
+
+  <div id="menu" class="menu-overlay">
+    <div class="menu-panel">
+      <div class="menu-header">
+        <div class="menu-logo">ULTIMATE<span>DRONE</span>SIMULATOR</div>
+        <div class="menu-version">v1.0.0 Prototype</div>
+      </div>
+      <nav class="menu-nav">
+        <button class="menu-btn active" data-screen="main">Start</button>
+        <button class="menu-btn" data-screen="drone-select">Drohnen</button>
+        <button class="menu-btn" data-screen="settings">Einstellungen</button>
+      </nav>
+      <div class="menu-content">
+        <div class="menu-screen active" id="screen-main">
+          <h1 class="menu-title">Willkommen, Pilot</h1>
+          <p class="menu-subtitle">Bereit für den ersten Flug in einer realistischen Spielwelt?</p>
+          <button id="btn-start-flight" class="btn btn-primary btn-large">STARTFLUG</button>
+          <div class="menu-divider">oder</div>
+          <button id="btn-tutorial" class="btn btn-outline">TUTORIAL</button>
+        </div>
+
+        <div class="menu-screen hidden" id="screen-drone-select">
+          <h1 class="menu-title">Drohnenauswahl</h1>
+          <div class="drone-grid">
+            <div class="drone-card selected" data-type="civilexplorer">
+              <div class="drone-card-thumb">🚁</div>
+              <div class="drone-card-name">CivilExplorer X1</div>
+              <div class="drone-card-specs">Reichweite: 5 km · Akku: 25 min · GPS</div>
+            </div>
+            <div class="drone-card" data-type="racer">
+              <div class="drone-card-thumb">⚡</div>
+              <div class="drone-card-name">FPV Racer R1</div>
+              <div class="drone-card-specs">Max. 120 km/h · Agil · Rennmodus</div>
+            </div>
+            <div class="drone-card" data-type="cargo">
+              <div class="drone-card-thumb">📦</div>
+              <div class="drone-card-name">Cargo Lift C3</div>
+              <div class="drone-card-specs">Schwerlast · Stabil · 45 min Akku</div>
+            </div>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-back-to-main" class="btn btn-outline">Zurück</button>
+            <button id="btn-confirm-drone" class="btn btn-primary">Auswählen & Starten</button>
+          </div>
+        </div>
+
+        <div class="menu-screen hidden" id="screen-settings">
+          <h1 class="menu-title">Einstellungen</h1>
+          <div class="setting-row"><label>Grafikqualität</label><select id="setting-quality"><option value="low">Niedrig</option><option value="medium" selected>Mittel</option><option value="high">Hoch</option></select></div>
+          <div class="setting-row"><label>Mausempfindlichkeit</label><input type="range" id="setting-sensitivity" min="1" max="10" value="5"></div>
+          <div class="setting-row"><label>Invertierte Steigung</label><input type="checkbox" id="setting-invert-pitch"></div>
+          <div class="menu-actions"><button id="btn-settings-back" class="btn btn-outline">Zurück</button><button id="btn-settings-save" class="btn btn-primary">Speichern</button></div>
+        </div>
+      </div>
+      <div class="menu-footer">© 2026 Ultimate Drone Simulator – Fiktive Simulation</div>
+    </div>
+  </div>
+
+  <div id="loader" class="loader">
+    <div class="loader-text">Initialisiere Simulationssysteme...</div>
+    <div class="loader-bar"><div class="loader-progress"></div></div>
+  </div>
+</body>
+</html>
